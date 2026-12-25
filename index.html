@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Özel Plan" />
+  <meta name="theme-color" content="#140912" />
+  <title>Özel Randevu &amp; Birliktelik Planlayıcı</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232a1024'/%3E%3Cstop offset='100%25' stop-color='%23120710'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ccircle cx='90' cy='90' r='54' fill='none' stroke='%23d4af37' stroke-width='2.5' stroke-opacity='0.65'/%3E%3Cpath d='M90 116 C64 98 54 84 54 71 C54 60 63 52 74 52 C81 52 87 56 90 61 C93 56 99 52 106 52 C117 52 126 60 126 71 C126 84 116 98 90 116 Z' fill='none' stroke='%23e8b4b8' stroke-width='3'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-deep: #0e0b16;
+      --bg-plum: #181226;
+      --card-bg: rgba(34, 27, 52, 0.82);
+      --card-border: rgba(196, 181, 253, 0.16);
+      --gold: #f3c98b;
+      --gold-soft: rgba(226, 189, 107, 0.16);
+      --rose: #e899a8;
+      --rose-deep: #c85a72;
+      --text-main: #f7f4ff;
+      --text-muted: #b4abc9;
+      --success: #6ed39a;
+      --danger: #ff7a8a;
+      --safe-top: env(safe-area-inset-top, 16px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 0%, #33204f 0%, var(--bg-plum) 45%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: calc(var(--safe-bottom) + 90px);
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    /* PIN Gate Overlay */
+    #pin-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 15%, #33204f 0%, #130f1f 70%, #0b0912 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .pin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid rgba(226, 189, 107, 0.35);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      margin-bottom: 14px;
+    }
+
+    .pin-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--text-main);
+    }
+
+    .pin-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 0 0 26px;
+      max-width: 300px;
+      line-height: 1.45;
+    }
+
+    .pin-dots {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(232, 180, 184, 0.45);
+      background: transparent;
+      transition: all 0.18s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--gold);
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(226, 189, 107, 0.65);
+      transform: scale(1.1);
+    }
+
+    .pin-error {
+      min-height: 20px;
+      font-size: 13px;
+      color: var(--danger);
+      margin-bottom: 14px;
+      font-weight: 500;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    .shake { animation: shake 0.35s ease; }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 74px);
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .key-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 26px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      user-select: none;
+    }
+
+    .key-btn:active {
+      background: rgba(226, 189, 107, 0.25);
+      transform: scale(0.94);
+    }
+
+    .key-btn.action-key {
+      font-size: 14px;
+      color: var(--text-muted);
+      border-color: transparent;
+      background: transparent;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .brand h1 {
+      margin: 2px 0 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill-btn:active { transform: scale(0.96); }
+
+    /* Mode Switcher */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      margin-bottom: 18px;
+    }
+
+    .mode-tab {
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, rgba(226, 189, 107, 0.24), rgba(200, 90, 114, 0.28));
+      color: var(--text-main);
+      border: 1px solid rgba(226, 189, 107, 0.35);
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0 0 14px;
+      line-height: 1.4;
+    }
+
+    /* Calendar */
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .cal-month {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .cal-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .cal-dow {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding-bottom: 4px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-day.selected {
+      background: linear-gradient(135deg, var(--rose-deep), #9c3652);
+      border-color: var(--gold);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(200, 90, 114, 0.45);
+    }
+
+    .selected-dates-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .date-tag {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid rgba(226, 189, 107, 0.4);
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Chips & Options */
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip.active {
+      background: linear-gradient(135deg, rgba(200, 90, 114, 0.45), rgba(226, 189, 107, 0.25));
+      border-color: var(--gold);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(200, 90, 114, 0.28);
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--gold);
+      color: #1a0a16;
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Inputs */
+    .custom-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .text-input, .time-input, textarea {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 11px 13px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .text-input:focus, .time-input:focus, textarea:focus {
+      border-color: var(--gold);
+    }
+
+    .add-btn {
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--gold);
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Primary Buttons */
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #ff7e8b, #d9466f);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(200, 90, 114, 0.4);
+      margin-bottom: 10px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--gold);
+      background: rgba(226, 189, 107, 0.12);
+      color: var(--gold);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #2e9e66, #1f7a4c);
+      box-shadow: 0 8px 24px rgba(46, 158, 102, 0.35);
+    }
+
+    /* Invite Summary Box */
+    .summary-block {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(226, 189, 107, 0.25);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+
+    .summary-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .summary-values {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .summary-pill {
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(110, 211, 154, 0.14);
+      border: 1px solid rgba(110, 211, 154, 0.4);
+      color: var(--success);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 20px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2b1224;
+      border: 1px solid var(--gold);
+      color: var(--text-main);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 9998;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Item-by-item answers */
+    .resp-item { padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+    .resp-item:first-of-type { border-top: none; }
+    .resp-name { font-size: 14px; font-weight: 600; line-height: 1.4; }
+    .resp-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .resp-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-top: 6px; background: rgba(255,255,255,0.08); color: var(--text-muted); }
+    .resp-badge.ok { color: var(--success); background: rgba(110,211,154,0.14); }
+    .resp-badge.no { color: var(--danger); background: rgba(255,122,138,0.14); }
+    .resp-badge.alt { color: var(--gold); background: var(--gold-soft); }
+    .resp-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .resp-btn { padding: 9px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: var(--text-main); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .resp-btn.on.ok { background: #1f7a4c; border-color: var(--success); }
+    .resp-btn.on.no { background: #9c3652; border-color: var(--danger); }
+    .resp-btn.on.alt { background: #7a5c1f; border-color: var(--gold); }
+    .resp-alt { margin-top: 8px; }
+    .link-btn { background: none; border: none; color: var(--gold); font-size: 12px; padding: 6px 0 0; margin-left: 8px; cursor: pointer; text-decoration: underline; }
+
+    .i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
+    button { touch-action: manipulation; }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    body { padding-bottom: calc(var(--safe-bottom) + 110px); }
+    .card { border-radius: 24px; scroll-margin-top: 70px; }
+    .card-title { color: var(--text-main); font-size: 17px; }
+    .card-title .i { width: 36px; height: 36px; padding: 8px; border-radius: 12px; background: var(--gold-soft); color: var(--gold); }
+    .chip { min-height: 44px; border-radius: 999px; }
+    .chip.active { background: linear-gradient(135deg, #ff7e8b, #d9466f); border-color: transparent; }
+    .chip.active::after { content: "✓"; font-weight: 800; }
+    .filter-pill { min-height: 36px; }
+    .pill-btn { min-width: 42px; min-height: 42px; justify-content: center; }
+    .resp-btn { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .cal-arrow { width: 44px; height: 44px; }
+    .cal-day { min-width: 0; padding: 0; }
+    .cal-day.today { border-color: var(--text-muted); }
+    .cal-day:disabled { opacity: 0.28; cursor: default; }
+    .add-btn, .text-input, .time-input { min-height: 44px; }
+    .steps { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 6px; margin-bottom: 14px; border-radius: 18px; background: #1d1730; border: 1px solid var(--card-border); }
+    .step { position: relative; height: 44px; display: flex; align-items: center; justify-content: center; background: none; border: none; border-radius: 12px; color: var(--text-muted); cursor: pointer; }
+    .step.done { color: var(--gold); background: var(--gold-soft); }
+    .step b { position: absolute; top: 0; right: 2px; min-width: 16px; height: 16px; border-radius: 8px; font-size: 10px; line-height: 16px; background: #d9466f; color: #fff; }
+    .step b:empty { display: none; }
+    .send-bar { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 10px); width: calc(100% - 24px); max-width: 510px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 999px; background: #261d3f; border: 1px solid var(--card-border); box-shadow: 0 12px 30px rgba(0,0,0,0.5); font-size: 14px; font-weight: 600; }
+    .send-bar button { width: auto; margin: 0; padding: 12px 20px; border-radius: 999px; }
+    .toast { bottom: calc(var(--safe-bottom) + 86px); }
+    .progress { margin: 0 0 14px; font-size: 12px; color: var(--text-muted); }
+    .progress-track { height: 8px; margin-top: 6px; border-radius: 8px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #ff7e8b, var(--gold)); transition: width 0.25s; }
+    .match { border-color: rgba(110,211,154,0.5); background: rgba(110,211,154,0.09); }
+    .match .summary-label { color: var(--success); }
+    .match .summary-values { margin-top: 4px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 2-5 0 2 1 3 2 3 1-3 0-6 2-9z"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 8 4s4 0 4 3c0-3 3-5 4-3s-1 3-4 3"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.500 2.500L12 21l-2.500-6.500L3 12l6.500-2.500z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S3 14 3 8.500A4.500 4.500 0 0 1 12 6a4.500 4.500 0 0 1 9 2.500C21 14 12 20 12 20z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L3 10l7 4 4 7zM10 14l11-11"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6M10 6l2-2a5 5 0 0 1 7 7l-2 2M14 18l-2 2a5 5 0 0 1-7-7l2-2"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></symbol><symbol id="i-rise" viewBox="0 0 24 24"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v6M9 7l3-3 3 3"/></symbol><symbol id="i-set" viewBox="0 0 24 24"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v6M9 7l3 3 3-3"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></symbol><symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/></symbol><symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v6H3zM5 18v2M19 18v2"/></symbol><symbol id="i-bath" viewBox="0 0 24 24"><path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V6a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2"/></symbol></svg>
+
+  <!-- 4-Digit PIN Gate -->
+  <div id="pin-gate">
+    <div class="pin-badge"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Özel Alan • 4 Haneli PIN</div>
+    <h2 class="pin-title" id="pin-heading">Şifre Belirleyin</h2>
+    <p class="pin-subtitle" id="pin-subtext">Sadece ikinizin bileceği 4 haneli gizli giriş şifrenizi oluşturun.</p>
+    <div class="pin-dots" id="pin-dots">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+    <div class="keypad" id="keypad">
+      <button class="key-btn" data-key="1">1</button>
+      <button class="key-btn" data-key="2">2</button>
+      <button class="key-btn" data-key="3">3</button>
+      <button class="key-btn" data-key="4">4</button>
+      <button class="key-btn" data-key="5">5</button>
+      <button class="key-btn" data-key="6">6</button>
+      <button class="key-btn" data-key="7">7</button>
+      <button class="key-btn" data-key="8">8</button>
+      <button class="key-btn" data-key="9">9</button>
+      <button class="key-btn action-key" id="pin-reset-btn">Sıfırla</button>
+      <button class="key-btn" data-key="0">0</button>
+      <button class="key-btn action-key" id="pin-del-btn">⌫ Sil</button>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="container hidden" id="app-main">
+    <div class="top-bar">
+      <div class="brand">
+        <span class="brand-tag">İkinize Özel</span>
+        <h1>Tutkulu Planlayıcı</h1>
+      </div>
+      <div class="top-actions">
+        <button class="pill-btn" id="btn-change-pin" aria-label="PIN Değiştir" title="PIN Değiştir"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg></button>
+        <button class="pill-btn" id="btn-lock" aria-label="Kilitle" title="Kilitle"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></button>
+      </div>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tab-create"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg> Yeni Davet</button>
+      <button class="mode-tab" id="tab-view"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg> Plan / Yanıt</button>
+      <button class="mode-tab" id="tab-match"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Gizli Eşleşme</button>
+    </div>
+
+    <div id="view-match" class="hidden"><div class="card">
+      <h2 class="card-title" id="match-title"></h2>
+      <p class="card-hint" id="match-sub" style="margin-top:10px"></p>
+      <div id="match-body"></div>
+    </div></div>
+
+    <!-- CREATE / EDIT VIEW -->
+    <div id="view-create">
+      <div class="steps" id="steps"><button type="button" class="step" data-sec="dates" data-cats="dates,times,customTime" aria-label="Gün"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><b></b></button><button type="button" class="step" data-sec="loc" data-cats="locations" aria-label="Mekan"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><b></b></button><button type="button" class="step" data-sec="fore" data-cats="fore" aria-label="Ön sevişme"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg><b></b></button><button type="button" class="step" data-sec="pos" data-cats="positions" aria-label="Aktivite"><svg class="i" aria-hidden="true"><use href="#i-flame"/></svg><b></b></button><button type="button" class="step" data-sec="toy" data-cats="toys" aria-label="Aksesuar"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg><b></b></button><button type="button" class="step" data-sec="her" data-cats="herFinals" aria-label="Kadının finali"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg><b></b></button><button type="button" class="step" data-sec="fin" data-cats="finals" aria-label="Final"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><b></b></button><button type="button" class="step" data-sec="send" data-cats="" aria-label="Not ve gönderim"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><b></b></button></div>
+      <div class="send-bar hidden" id="send-bar"><span id="send-count"></span><button type="button" class="btn-primary" id="send-quick"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg> Gönder</button></div>
+      <!-- 1. Tarih & Saat -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="sec-dates"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg> Gün ve Zaman Seçimi</h2>
+        </div>
+        <p class="card-hint">Birden fazla gün işaretleyebilir ve tercih ettiğiniz zaman dilimini seçebilirsiniz.</p>
+        <div class="cal-nav">
+          <button class="cal-arrow" id="prev-month">‹</button>
+          <div class="cal-month" id="cal-month-label"></div>
+          <button class="cal-arrow" id="next-month">›</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="selected-dates-bar" id="selected-dates-bar"></div>
+
+        <div style="margin-top: 14px;">
+          <div class="summary-label">Zaman Dilimi &amp; Özel Saat</div>
+          <div class="chip-grid" id="time-chips"></div>
+          <div class="custom-row">
+            <input type="time" id="custom-time" class="time-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Mekan / Bölge -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="sec-loc"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg> Mekan / Bölge Seçimi</h2>
+        </div>
+        <p class="card-hint">Nerede başlamak veya devam etmek istersiniz?</p>
+        <div class="chip-grid" id="location-chips"></div>
+        <div class="custom-row">
+          <input type="text" id="custom-location" class="text-input" placeholder="Özel mekan veya köşe ekle..." />
+          <button class="add-btn" id="add-location-btn">+ Ekle</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="sec-fore"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg> Ön Sevişme Menüsü</h2>
+        </div>
+        <p class="card-hint">Geceye nasıl ısınmak istersiniz?</p>
+        <div class="chip-grid" id="fore-chips"></div>
+        <div class="custom-row">
+          <input type="text" id="custom-fore" class="text-input" placeholder="Kendi fikrini ekle..." />
+          <button class="add-btn" id="add-fore-btn">+ Ekle</button>
+        </div>
+      </div>
+
+      <!-- 4. Pozisyon & Aktivite -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="sec-pos"><svg class="i" aria-hidden="true"><use href="#i-flame"/></svg> Pozisyon &amp; Aktivite Seçimi</h2>
+        </div>
+        <div class="filter-row" id="pos-filters">
+          <button class="filter-pill active" data-cat="all">Tümü</button>
+          <button class="filter-pill" data-cat="oral">Oral &amp; Handjob</button>
+          <button class="filter-pill" data-cat="classic">Klasik Pozisyonlar</button>
+        </div>
+        <div class="chip-grid" id="position-chips"></div>
+        <div class="custom-row">
+          <input type="text" id="custom-position" class="text-input" placeholder="Farklı bir pozisyon veya istek ekle..." />
+          <button class="add-btn" id="add-position-btn">+ Ekle</button>
+        </div>
+      </div>
+
+      <!-- 4. Oyuncak Kullanımı -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="sec-toy"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg> Oyuncak &amp; Aksesuar</h2>
+        </div>
+        <p class="card-hint">Geceye heyecan katacak oyuncak veya aksesuarları işaretleyin.</p>
+        <div class="chip-grid" id="toy-chips"></div>
+        <div class="custom-row">
+          <input type="text" id="custom-toy" class="text-input" placeholder="Özel oyuncak veya aksesuar yaz..." />
+          <button class="add-btn" id="add-toy-btn">+ Ekle</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="sec-her"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg> Kadının Finali</h2>
+        </div>
+        <p class="card-hint">Kadın nasıl boşalmak ister?</p>
+        <div class="chip-grid" id="her-chips"></div>
+        <div class="custom-row">
+          <input type="text" id="custom-her" class="text-input" placeholder="Farklı bir istek ekle..." />
+          <button class="add-btn" id="add-her-btn">+ Ekle</button>
+        </div>
+      </div>
+
+      <!-- 7. Erkeğin Finali -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="sec-fin"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg> Erkeğin Finali</h2>
+        </div>
+        <p class="card-hint">Erkeğin nereye boşalmasını istersin?</p>
+        <div class="chip-grid" id="final-chips"></div>
+        <div class="custom-row">
+          <input type="text" id="custom-final" class="text-input" placeholder="Farklı bir final tercihi ekle..." />
+          <button class="add-btn" id="add-final-btn">+ Ekle</button>
+        </div>
+      </div>
+
+      <!-- 6. Özel Not & Paylaşım -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="sec-send"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg> Eşine Özel Not &amp; Gönderim</h2>
+        </div>
+        <textarea id="invite-note" rows="3" placeholder="Eşine küçük bir ipucu veya romantik bir not bırak..."></textarea>
+        <div style="margin-top: 14px;">
+          <button class="btn-primary" id="btn-share-wa"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg> WhatsApp ile Eşine Gönder</button>
+          <button class="btn-secondary" id="btn-copy-link"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg> Özel Davet Linkini Kopyala</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INCOMING INVITE / RESPONSE VIEW -->
+    <div id="view-invite" class="hidden">
+      <div class="card" id="invite-card">
+        <div id="invite-status-banner" class="status-banner hidden"></div>
+        <div class="card-header">
+          <h2 class="card-title" id="invite-card-title">Sana Özel Bir Plan Var</h2>
+        </div>
+        <p class="card-hint" id="invite-card-sub">Her seçenek için Kabul, Red veya Öneri'yi seç; istersen kendi isteklerini de ekle.</p>
+
+        <div class="progress hidden" id="progress"><span></span><div class="progress-track"><div class="progress-fill"></div></div></div>
+        <div id="invite-summary-content"></div>
+
+        <div style="margin-top: 14px;">
+          <div class="summary-label">Yanıt Notun (İsteğe Bağlı)</div>
+          <textarea id="reply-note" rows="2" placeholder="Örn: Harika fikir, sabırsızlanıyorum..."></textarea>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <button class="btn-primary btn-success" id="btn-accept-wa"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg> Yanıtımı WhatsApp ile Gönder</button>
+          <button class="btn-secondary" id="btn-edit-invite" style="margin-bottom: 10px;"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg> Seçimleri Düzenle / Yeni İstek Ekle</button>
+          <button class="btn-secondary" id="btn-copy-reply"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg> Yanıt Linkini Kopyala</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Pure-JS SHA-256 (Works identically on HTTPS, HTTP, and local file://)
+    function sha256(ascii) {
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      var mathPow = Math.pow;
+      var maxWord = mathPow(2, 32);
+      var lengthProperty = 'length';
+      var i, j;
+      var result = '';
+      var words = [];
+      var asciiBitLength = ascii[lengthProperty] * 8;
+      var hash = sha256.h = sha256.h || [];
+      var k = sha256.k = sha256.k || [];
+      var primeCounter = k[lengthProperty];
+      var isComposite = {};
+      for (var candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += '\x80';
+      while (ascii[lengthProperty] % 64 - 56) ascii += '\x00';
+      for (i = 0; i < ascii[lengthProperty]; i++) {
+        j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
+      words[words[lengthProperty]] = (asciiBitLength);
+      for (j = 0; j < words[lengthProperty];) {
+        var w = words.slice(j, j += 16);
+        var oldHash = hash;
+        hash = hash.slice(0, 8);
+        for (i = 0; i < 64; i++) {
+          var w15 = w[i - 15], w2 = w[i - 2];
+          var a = hash[0], e = hash[4];
+          var temp1 = hash[7]
+            + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+            + ((e & hash[5]) ^ ((~e) & hash[6]))
+            + k[i]
+            + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+          var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+            + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (i = 0; i < 8; i++) {
+        for (j = 3; j + 1; j--) {
+          var b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    // UTF-8 Safe Base64
+    function encodePayload(obj) {
+      const json = JSON.stringify(obj);
+      return btoa(unescape(encodeURIComponent(json)));
+    }
+    function decodePayload(str) {
+      const json = decodeURIComponent(escape(atob(str)));
+      return JSON.parse(json);
+    }
+
+    // Default Option Lists
+    const DEFAULT_TIMES = ["Sabah", "Öğleden Sonra", "Akşam", "Gece Yarısı"];
+    const DEFAULT_LOCATIONS = ["Yatak Odası", "Salon", "Banyo"];
+    const DEFAULT_POSITIONS = [
+      { label: "Erkek için Blowjob / Oral Seks", cat: "oral" },
+      { label: "Kadın için Oral Seks", cat: "oral" },
+      { label: "Oyun Oynarken Blowjob / Oral Seks", cat: "oral" },
+      { label: "Erkek için Handjob", cat: "oral" },
+      { label: "Kadın için Handjob", cat: "oral" },
+      { label: "Misyoner", cat: "classic" },
+      { label: "Doggy Style", cat: "classic" },
+      { label: "Cowgirl", cat: "classic" },
+      { label: "Reverse Cowgirl", cat: "classic" },
+      { label: "Kaşık (Spooning)", cat: "classic" },
+      { label: "69", cat: "oral" },
+      { label: "Ayakta / Duvara Karşı", cat: "classic" }
+    ];
+    const DEFAULT_TOYS = [
+      "Vibratör",
+      "Kelepçe",
+      "Göz Bandı",
+      "Masaj Yağı / Mum",
+      "Kayganlaştırıcı",
+      "Uzaktan Kumandalı Oyuncak",
+      "Özel İç Çamaşırı / Kostüm"
+    ];
+    const DEFAULT_FORE = ["Masaj", "Uzun Öpüşme", "Birlikte Duş", "Yavaş Dans", "Striptiz", "Göz Bağıyla Dokunma"];
+    const DEFAULT_HER = ["Oral ile", "Elle", "Oyuncakla", "Birleşme Sırasında + Ek Uyarım", "Birden Fazla Kez", "Önce Ben", "Aynı Anda Denemek", "Akışına Bırakalım"];
+    const DEFAULT_FINALS = [
+      "İçine",
+      "Göğüs",
+      "Popo",
+      "El",
+      "Ayak"
+    ];
+
+    // App State
+    const state = {
+      dates: [],
+      times: [],
+      customTime: "",
+      locations: [],
+      customLocations: [],
+      positions: [],
+      customPositions: [],
+      toys: [],
+      customToys: [],
+      finals: [],
+      customFinals: [],
+      fore: [],
+      customFore: [],
+      herFinals: [],
+      customHer: [],
+      note: "",
+      replyNote: "",
+      responses: {}, // "kategori|seçenek" -> { r: "ok"|"no"|"alt", v: öneri }
+      posFilter: "all",
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth()
+    };
+
+    let incomingData = null;
+    let receivedReply = "";
+
+    // PIN Management
+    const PIN_STORAGE_KEY = "ozel_plan_pin_v1";
+    let pinMode = "verify"; // "setup" | "confirm" | "verify" | "change_old" | "change_new" | "change_confirm"
+    let tempPin = "";
+    let currentInput = "";
+    let activeAuth = { salt: "", hash: "" };
+
+    function loadStoredPin() {
+      try {
+        const raw = localStorage.getItem(PIN_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveStoredPin(salt, hash) {
+      activeAuth = { salt, hash };
+      try {
+        localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(activeAuth));
+      } catch (e) {}
+    }
+
+    function generateSalt() {
+      return Math.random().toString(36).substring(2, 12) + Date.now().toString(36);
+    }
+
+    function initPinGate() {
+      const stored = loadStoredPin();
+      const linked = incomingData || matchData;
+      if (linked && linked.auth && linked.auth.hash) {
+        activeAuth = linked.auth;
+        if (!stored) saveStoredPin(activeAuth.salt, activeAuth.hash);
+        setPinScreen("verify", "Özel Davet Kilitli", "Eşinizin gönderdiği planı görmek için 4 haneli PIN şifrenizi girin.");
+      } else if (stored && stored.hash) {
+        activeAuth = stored;
+        setPinScreen("verify", "Tekrar Hoş Geldiniz", "Devam etmek için 4 haneli PIN şifrenizi girin.");
+      } else {
+        setPinScreen("setup", "4 Haneli PIN Belirleyin", "Sadece ikinizin bileceği 4 haneli giriş şifresini oluşturun.");
+      }
+    }
+
+    function setPinScreen(mode, title, subtitle) {
+      pinMode = mode;
+      currentInput = "";
+      document.getElementById("pin-heading").textContent = title;
+      document.getElementById("pin-subtext").textContent = subtitle;
+      document.getElementById("pin-error").textContent = "";
+      updatePinDots();
+      document.getElementById("pin-gate").classList.remove("hidden");
+      document.getElementById("app-main").classList.add("hidden");
+    }
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll("#pin-dots .pin-dot");
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle("filled", idx < currentInput.length);
+      });
+    }
+
+    function triggerPinError(msg) {
+      const err = document.getElementById("pin-error");
+      const dots = document.getElementById("pin-dots");
+      err.textContent = msg;
+      dots.classList.remove("shake");
+      void dots.offsetWidth;
+      dots.classList.add("shake");
+      currentInput = "";
+      setTimeout(updatePinDots, 250);
+    }
+
+    function handlePinComplete() {
+      if (pinMode === "setup") {
+        tempPin = currentInput;
+        setPinScreen("confirm", "PIN Şifresini Onaylayın", "Emin olmak için aynı 4 haneli şifreyi tekrar tuşlayın.");
+      } else if (pinMode === "confirm") {
+        if (currentInput === tempPin) {
+          const salt = generateSalt();
+          const hash = sha256(salt + ":" + currentInput);
+          saveStoredPin(salt, hash);
+          unlockApp();
+          showToast("4 haneli PIN şifreniz kaydedildi");
+        } else {
+          tempPin = "";
+          setPinScreen("setup", "Şifreler Eşleşmedi", "Lütfen 4 haneli yeni şifrenizi baştan belirleyin.");
+          triggerPinError("Şifreler uyuşmadı, tekrar deneyin");
+        }
+      } else if (pinMode === "verify") {
+        const checkHash = sha256(activeAuth.salt + ":" + currentInput);
+        if (checkHash === activeAuth.hash) {
+          unlockApp();
+        } else {
+          triggerPinError("Hatalı PIN, tekrar deneyin");
+        }
+      } else if (pinMode === "change_old") {
+        const checkHash = sha256(activeAuth.salt + ":" + currentInput);
+        if (checkHash === activeAuth.hash) {
+          setPinScreen("change_new", "Yeni PIN Belirleyin", "Yeni 4 haneli şifrenizi tuşlayın.");
+        } else {
+          triggerPinError("Mevcut PIN hatalı");
+        }
+      } else if (pinMode === "change_new") {
+        tempPin = currentInput;
+        setPinScreen("change_confirm", "Yeni PIN Onayı", "Yeni 4 haneli şifrenizi tekrar tuşlayın.");
+      } else if (pinMode === "change_confirm") {
+        if (currentInput === tempPin) {
+          const salt = generateSalt();
+          const hash = sha256(salt + ":" + currentInput);
+          saveStoredPin(salt, hash);
+          unlockApp();
+          showToast("PIN şifreniz güncellendi");
+        } else {
+          setPinScreen("change_new", "Şifreler Eşleşmedi", "Yeni 4 haneli şifrenizi tekrar girin.");
+          triggerPinError("Şifreler uyuşmadı");
+        }
+      }
+    }
+
+    function unlockApp() {
+      document.getElementById("pin-gate").classList.add("hidden");
+      document.getElementById("app-main").classList.remove("hidden");
+      if (matchData) {
+        switchTab("match");
+      } else if (incomingData) {
+        switchTab("view");
+      } else {
+        switchTab("create");
+      }
+    }
+
+    document.getElementById("keypad").addEventListener("click", (e) => {
+      const btn = e.target.closest(".key-btn");
+      if (!btn) return;
+      if (btn.id === "pin-del-btn") {
+        currentInput = currentInput.slice(0, -1);
+        updatePinDots();
+        return;
+      }
+      if (btn.id === "pin-reset-btn") {
+        currentInput = "";
+        updatePinDots();
+        if (pinMode === "confirm") {
+          setPinScreen("setup", "4 Haneli PIN Belirleyin", "Sadece ikinizin bileceği 4 haneli giriş şifresini oluşturun.");
+        }
+        return;
+      }
+      const key = btn.getAttribute("data-key");
+      if (key && currentInput.length < 4) {
+        currentInput += key;
+        updatePinDots();
+        if (currentInput.length === 4) {
+          setTimeout(handlePinComplete, 140);
+        }
+      }
+    });
+
+    document.getElementById("btn-lock").addEventListener("click", () => {
+      setPinScreen("verify", "Uygulama Kilitlendi", "Devam etmek için 4 haneli PIN şifrenizi girin.");
+    });
+
+    document.getElementById("btn-change-pin").addEventListener("click", () => {
+      setPinScreen("change_old", "Mevcut PIN Şifresi", "Değiştirmek için önce mevcut 4 haneli şifrenizi girin.");
+    });
+
+    // Calendar Rendering
+    const MONTHS_TR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+    const DAYS_TR = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+
+    function formatDateTR(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return `${d} ${MONTHS_TR[m - 1]} ${y}, ${DAYS_TR[(new Date(y, m - 1, d).getDay() + 6) % 7]}`;
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById("cal-grid");
+      const label = document.getElementById("cal-month-label");
+      label.textContent = `${MONTHS_TR[state.calMonth]} ${state.calYear}`;
+      grid.innerHTML = "";
+
+      DAYS_TR.forEach(d => {
+        const el = document.createElement("div");
+        el.className = "cal-dow";
+        el.textContent = d;
+        grid.appendChild(el);
+      });
+
+      const firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
+      const offset = (firstDay + 6) % 7; // Monday start
+      const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+
+      for (let i = 0; i < offset; i++) {
+        const empty = document.createElement("div");
+        empty.className = "cal-day empty";
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${state.calYear}-${String(state.calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cal-day" + (state.dates.includes(iso) ? " selected" : "");
+        btn.textContent = d;
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(d && now.getDate()).padStart(2, "0")}`;
+        if (iso === todayIso) btn.classList.add("today");
+        btn.disabled = iso < todayIso && !state.dates.includes(iso);
+        btn.addEventListener("click", () => {
+          if (state.dates.includes(iso)) {
+            state.dates = state.dates.filter(x => x !== iso);
+          } else {
+            state.dates.push(iso);
+            state.dates.sort();
+          }
+          renderCalendar();
+          renderSelectedDates();
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderSelectedDates() {
+      const bar = document.getElementById("selected-dates-bar");
+      bar.innerHTML = "";
+      state.dates.forEach(iso => {
+        const tag = document.createElement("span");
+        tag.className = "date-tag";
+        tag.innerHTML = `${formatDateTR(iso)} ✕`;
+        tag.style.cursor = "pointer";
+        tag.addEventListener("click", () => {
+          state.dates = state.dates.filter(x => x !== iso);
+          renderCalendar();
+          renderSelectedDates();
+        });
+        bar.appendChild(tag);
+      });
+    }
+
+    document.getElementById("prev-month").addEventListener("click", () => {
+      state.calMonth--;
+      if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+      renderCalendar();
+    });
+
+    document.getElementById("next-month").addEventListener("click", () => {
+      state.calMonth++;
+      if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+      renderCalendar();
+    });
+
+    // Generic Chip Renderer
+    const CHIP_ICONS = { "Sabah": "rise", "Öğleden Sonra": "sun", "Akşam": "set", "Gece Yarısı": "moon", "Yatak Odası": "bed", "Salon": "sofa", "Banyo": "bath" };
+    function icon(name) {
+      const t = document.createElement("template");
+      t.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+      return t.content.firstChild;
+    }
+    function renderChipList(containerId, items, selectedArr, onToggle) {
+      const box = document.getElementById(containerId);
+      box.innerHTML = "";
+      items.forEach(item => {
+        const label = typeof item === "string" ? item : item.label;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (selectedArr.includes(label) ? " active" : "");
+        btn.textContent = label;
+        btn.setAttribute("aria-pressed", selectedArr.includes(label));
+        if (CHIP_ICONS[label]) btn.prepend(icon(CHIP_ICONS[label]));
+        btn.addEventListener("click", () => onToggle(label));
+        box.appendChild(btn);
+      });
+    }
+
+    function toggleArrayItem(arr, val) {
+      const idx = arr.indexOf(val);
+      if (idx >= 0) arr.splice(idx, 1);
+      else arr.push(val);
+    }
+
+    function renderAllOptions() {
+      // Times
+      renderChipList("time-chips", DEFAULT_TIMES, state.times, (val) => {
+        toggleArrayItem(state.times, val);
+        renderAllOptions();
+      });
+
+      // Locations
+      const allLocs = [...DEFAULT_LOCATIONS, ...state.customLocations];
+      renderChipList("location-chips", allLocs, state.locations, (val) => {
+        toggleArrayItem(state.locations, val);
+        renderAllOptions();
+      });
+
+      // Positions
+      const filteredPos = DEFAULT_POSITIONS.filter(p => state.posFilter === "all" || p.cat === state.posFilter);
+      const customPosObjs = state.customPositions.map(label => ({ label, cat: "custom" }));
+      renderChipList("position-chips", [...filteredPos, ...customPosObjs], state.positions, (val) => {
+        toggleArrayItem(state.positions, val);
+        renderAllOptions();
+      });
+
+      // Toys
+      const allToys = [...DEFAULT_TOYS, ...state.customToys];
+      renderChipList("toy-chips", allToys, state.toys, (val) => {
+        toggleArrayItem(state.toys, val);
+        renderAllOptions();
+      });
+
+      renderChipList("fore-chips", [...DEFAULT_FORE, ...state.customFore], state.fore, (val) => {
+        toggleArrayItem(state.fore, val);
+        renderAllOptions();
+      });
+      renderChipList("her-chips", [...DEFAULT_HER, ...state.customHer], state.herFinals, (val) => {
+        toggleArrayItem(state.herFinals, val);
+        renderAllOptions();
+      });
+
+      // Finals
+      const allFinals = [...DEFAULT_FINALS, ...state.customFinals];
+      renderChipList("final-chips", allFinals, state.finals, (val) => {
+        toggleArrayItem(state.finals, val);
+        renderAllOptions();
+      });
+    }
+
+    // Position Category Filter
+    document.getElementById("pos-filters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-pill");
+      if (!btn) return;
+      document.querySelectorAll("#pos-filters .filter-pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      state.posFilter = btn.getAttribute("data-cat");
+      renderAllOptions();
+    });
+
+    // Custom Add Handlers
+    function bindCustomAdd(inputId, btnId, customListKey, selectedListKey) {
+      const addFn = () => {
+        const inp = document.getElementById(inputId);
+        const val = inp.value.trim();
+        if (!val) return;
+        if (!state[customListKey].includes(val)) state[customListKey].push(val);
+        if (!state[selectedListKey].includes(val)) state[selectedListKey].push(val);
+        inp.value = "";
+        renderAllOptions();
+        showToast("Eklendi: " + val);
+      };
+      document.getElementById(btnId).addEventListener("click", addFn);
+      document.getElementById(inputId).addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); addFn(); }
+      });
+    }
+
+    bindCustomAdd("custom-location", "add-location-btn", "customLocations", "locations");
+    bindCustomAdd("custom-position", "add-position-btn", "customPositions", "positions");
+    bindCustomAdd("custom-toy", "add-toy-btn", "customToys", "toys");
+    bindCustomAdd("custom-fore", "add-fore-btn", "customFore", "fore");
+    bindCustomAdd("custom-her", "add-her-btn", "customHer", "herFinals");
+    bindCustomAdd("custom-final", "add-final-btn", "customFinals", "finals");
+
+    document.getElementById("custom-time").addEventListener("change", (e) => {
+      state.customTime = e.target.value;
+    });
+
+    // Build Share Link
+    function buildShareUrl() {
+      state.note = document.getElementById("invite-note").value.trim();
+      state.replyNote = document.getElementById("reply-note").value.trim();
+
+      const payload = {
+        v: 2,
+        responses: mergedResponses(),
+        auth: activeAuth,
+        dates: state.dates,
+        times: state.times,
+        customTime: state.customTime,
+        locations: state.locations,
+        customLocations: state.customLocations,
+        positions: state.positions,
+        customPositions: state.customPositions,
+        toys: state.toys,
+        customToys: state.customToys,
+        finals: state.finals,
+        customFinals: state.customFinals,
+        fore: state.fore,
+        customFore: state.customFore,
+        herFinals: state.herFinals,
+        customHer: state.customHer,
+        note: state.note,
+        replyNote: state.replyNote
+      };
+
+      const encoded = encodePayload(payload);
+      const baseUrl = window.location.href.split("#")[0];
+      return `${baseUrl}#d=${encoded}`;
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast("Link kopyalandı!");
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("Link kopyalandı!");
+    }
+
+    // Answer Logic
+    const CATEGORIES = [
+      { id: "dates", label: "Seçilen Günler" },
+      { id: "times", label: "Zaman Dilimi" },
+      { id: "customTime", label: "Saat" },
+      { id: "locations", label: "Mekan / Bölge" },
+      { id: "fore", label: "Ön Sevişme" },
+      { id: "positions", label: "Pozisyonlar & Aktiviteler" },
+      { id: "toys", label: "Oyuncak & Aksesuar" },
+      { id: "herFinals", label: "Kadının Finali" },
+      { id: "finals", label: "Erkeğin Finali" }
+    ];
+    let receivedKeys = new Set(); // linkle gelen seçenekler
+    let draft = {};               // bu cihazda verilen, henüz gönderilmemiş yanıtlar
+
+    function itemsOf(cat) {
+      if (cat === "customTime") return state.customTime ? [state.customTime] : [];
+      return state[cat];
+    }
+    function allKeys() {
+      return CATEGORIES.flatMap(c => itemsOf(c.id).map(i => `${c.id}|${i}`));
+    }
+    function mergedResponses() {
+      const all = { ...state.responses, ...draft };
+      const out = {};
+      allKeys().forEach(k => { if (all[k]) out[k] = all[k]; });
+      return out;
+    }
+    function needsAnswer(key) {
+      const prev = state.responses[key];
+      return receivedKeys.has(key) && (!prev || prev.r === "alt");
+    }
+    function missingCount() {
+      return allKeys().filter(k => {
+        const d = draft[k];
+        if (d) return d.r === "alt" && !d.v; // boş öneri
+        return needsAnswer(k);
+      }).length;
+    }
+    function checkComplete() {
+      const n = missingCount();
+      if (!n) return true;
+      switchTab("view");
+      showToast(`${n} seçenek yanıt bekliyor`);
+      return false;
+    }
+    function shareWhatsApp() {
+      const isReply = !!incomingData;
+      if (isReply && !checkComplete()) return;
+      const url = buildShareUrl();
+      const msg = isReply
+        ? `Planını yanıtladım ❤️ Görmek için tıkla:\n${url}`
+        : `Sana özel gizli bir randevu planı hazırladım 💌 Açmak için 4 haneli şifremizi kullan:\n${url}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+    function shareCopy() {
+      if (incomingData && !checkComplete()) return;
+      copyTextToClipboard(buildShareUrl());
+    }
+
+    document.getElementById("btn-copy-link").addEventListener("click", shareCopy);
+    document.getElementById("btn-share-wa").addEventListener("click", shareWhatsApp);
+
+    // Render Incoming / Summary View
+    const BADGES = { ok: "✓ Kabul edildi", no: "✕ Reddedildi", alt: "↺ Yeni öneri" };
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function renderItem(cat, item) {
+      const key = `${cat}|${item}`;
+      const show = v => cat === "dates" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? formatDateTR(v) : v;
+      const prev = state.responses[key];
+      const mine = draft[key];
+      const row = el("div", "resp-item");
+
+      // Kabul edilmiş öneri, asıl seçeneğin yerine geçer
+      const replaced = prev && prev.r === "ok" && prev.v;
+      row.appendChild(el("div", "resp-name", show(replaced ? prev.v : item)));
+      if (replaced) row.appendChild(el("div", "resp-sub", `İlk seçenek: ${show(item)}`));
+      if (prev && prev.r !== "ok" && prev.v) {
+        row.appendChild(el("div", "resp-sub", `Öneri: ${show(prev.v)}`));
+      }
+
+      if (prev) row.appendChild(el("span", `resp-badge ${prev.r}`, BADGES[prev.r]));
+      else if (!receivedKeys.has(key)) {
+        row.appendChild(el("span", "resp-badge", "⏳ Yanıt bekliyor"));
+      }
+
+      if (!incomingData || !receivedKeys.has(key)) return row;
+
+      if (!needsAnswer(key) && !mine) {
+        const change = el("button", "link-btn", "Yanıtı değiştir");
+        change.addEventListener("click", () => {
+          draft[key] = { ...prev };
+          renderSummaryView();
+        });
+        row.appendChild(change);
+        return row;
+      }
+
+      // Bekleyen bir öneri varsa "Kabul" o öneriyi kabul eder
+      const pending = prev && prev.v ? prev.v : "";
+      const actions = el("div", "resp-actions");
+      [["ok", "✓ Kabul"], ["no", "✕ Red"], ["alt", "↺ Öneri"]].forEach(([r, text]) => {
+        const on = mine && mine.r === r;
+        const btn = el("button", `resp-btn ${r}${on ? " on" : ""}`, text);
+        btn.type = "button";
+        btn.addEventListener("click", () => {
+          if (r === "alt") draft[key] = { r, v: on ? mine.v : "" };
+          else draft[key] = pending ? { r, v: pending } : { r };
+          renderSummaryView();
+        });
+        actions.appendChild(btn);
+      });
+      row.appendChild(actions);
+
+      if (mine && mine.r === "alt") {
+        const isDate = cat === "dates", isTime = cat === "customTime";
+        const input = el("input", `${isTime ? "time-input" : "text-input"} resp-alt`);
+        input.type = isDate ? "date" : isTime ? "time" : "text";
+        input.placeholder = "Önerini yaz...";
+        input.value = mine.v;
+        input.addEventListener("input", () => { mine.v = input.value.trim(); updateProgress(); });
+        row.appendChild(input);
+      }
+      return row;
+    }
+
+    function renderSummaryView() {
+      const container = document.getElementById("invite-summary-content");
+      const banner = document.getElementById("invite-status-banner");
+      const title = document.getElementById("invite-card-title");
+      container.innerHTML = "";
+
+      const keys = allKeys();
+      const answers = keys.map(k => state.responses[k]);
+      const finished = keys.length > 0 && answers.every(a => a && a.r !== "alt");
+      banner.classList.toggle("hidden", !finished);
+      banner.textContent = "Tüm seçenekler yanıtlandı";
+      title.textContent = finished ? "Ortak Planınız" : "Sana Özel Bir Plan Var";
+
+      const agreed = keys.filter(k => state.responses[k] && state.responses[k].r === "ok");
+      if (finished && agreed.length) {
+        const block = el("div", "summary-block match");
+        block.appendChild(el("div", "summary-label", `Eşleşenler (${agreed.length})`));
+        const values = el("div", "summary-values");
+        agreed.forEach(k => {
+          const cat = k.slice(0, k.indexOf("|"));
+          const v = state.responses[k].v || k.slice(cat.length + 1);
+          values.appendChild(el("span", "summary-pill", cat === "dates" && /^\d{4}-/.test(v) ? formatDateTR(v) : v));
+        });
+        block.appendChild(values);
+        container.appendChild(block);
+      }
+
+      CATEGORIES.forEach(c => {
+        const items = itemsOf(c.id);
+        if (!items.length) return;
+        const block = el("div", "summary-block");
+        block.appendChild(el("div", "summary-label", c.label));
+        items.forEach(i => block.appendChild(renderItem(c.id, i)));
+        container.appendChild(block);
+      });
+
+      [["Davet Notu", state.note], ["Son Yanıt Notu", receivedReply]].forEach(([label, text]) => {
+        if (!text) return;
+        const block = el("div", "summary-block");
+        block.appendChild(el("div", "summary-label", label));
+        block.appendChild(el("div", "resp-name", text));
+        container.appendChild(block);
+      });
+
+      if (!container.children.length) {
+        container.appendChild(el("p", "card-hint", 'Henüz bir davet yok. "Yeni Davet Oluştur" sekmesinden ilk planını hazırlayabilirsin.'));
+      }
+      updateProgress();
+    }
+
+    // Tab Switching
+    function switchTab(tab) {
+      [["create", "view-create"], ["view", "view-invite"], ["match", "view-match"]].forEach(([name, view]) => {
+        document.getElementById("tab-" + name).classList.toggle("active", tab === name);
+        document.getElementById(view).classList.toggle("hidden", tab !== name);
+      });
+      if (tab === "view") renderSummaryView();
+      if (tab === "match") renderMatch();
+    }
+
+    // Gizli Eşleşme
+    const MATCH_GROUPS = [
+      ["fore", "Ön Sevişme", DEFAULT_FORE],
+      ["positions", "Pozisyonlar & Aktiviteler", DEFAULT_POSITIONS.map(p => p.label)],
+      ["toys", "Oyuncak & Aksesuar", DEFAULT_TOYS],
+      ["herFinals", "Kadının Finali", DEFAULT_HER],
+      ["finals", "Erkeğin Finali", DEFAULT_FINALS]
+    ];
+    let matchData = null;     // linkle gelen: { t: "ask", picks } veya { t: "result", matches }
+    const myPicks = new Set();
+
+    function matchUrl(data) {
+      return `${window.location.href.split("#")[0]}#m=${encodePayload({ ...data, auth: activeAuth })}`;
+    }
+    function renderMatch() {
+      const body = document.getElementById("match-body");
+      const title = document.getElementById("match-title");
+      const sub = document.getElementById("match-sub");
+      body.innerHTML = "";
+      const button = (cls, iconName, text, onClick) => {
+        const b = el("button", cls, text);
+        b.type = "button";
+        b.style.marginTop = "12px";
+        b.prepend(icon(iconName));
+        b.addEventListener("click", onClick);
+        body.appendChild(b);
+      };
+
+      if (matchData && matchData.t === "result") {
+        const found = new Set(matchData.matches);
+        title.textContent = `Eşleşmeleriniz (${found.size})`;
+        sub.textContent = found.size ? "İkinizin de istedikleri:" : "Bu turda ortak seçim çıkmadı. İsterseniz yeni bir tur başlatın.";
+        MATCH_GROUPS.forEach(([id, label, items]) => {
+          const hits = items.filter(i => found.has(`${id}|${i}`));
+          if (!hits.length) return;
+          const block = el("div", "summary-block match");
+          block.appendChild(el("div", "summary-label", label));
+          const values = el("div", "summary-values");
+          hits.forEach(i => values.appendChild(el("span", "summary-pill", i)));
+          block.appendChild(values);
+          body.appendChild(block);
+        });
+        if (matchData.fresh) {
+          const send = () => matchUrl({ t: "result", matches: matchData.matches });
+          button("btn-primary", "send", "Sonucu Eşine Gönder", () =>
+            window.open(`https://wa.me/?text=${encodeURIComponent("Eşleşmelerimiz hazır ❤️\n" + send())}`, "_blank"));
+          button("btn-secondary", "link", "Sonuç Linkini Kopyala", () => copyTextToClipboard(send()));
+        }
+        button("btn-secondary", "star", "Yeni Tur Başlat", () => { matchData = null; myPicks.clear(); renderMatch(); });
+        return;
+      }
+
+      const answering = !!matchData;
+      title.textContent = answering ? "Eşin seni bekliyor" : "Gizli Eşleşme";
+      sub.textContent = answering
+        ? "İstediklerini işaretle. Onun seçimleri ekranda görünmez; yalnızca ortak olanlar açılır."
+        : "İstediklerini işaretleyip eşine gönder. O kendi seçimini yapınca yalnızca ortak olanlar açılır.";
+      MATCH_GROUPS.forEach(([id, label, items]) => {
+        body.appendChild(el("div", "summary-label", label)).style.marginTop = "14px";
+        const grid = body.appendChild(el("div", "chip-grid"));
+        items.forEach(i => {
+          const key = `${id}|${i}`;
+          const chip = el("button", "chip" + (myPicks.has(key) ? " active" : ""), i);
+          chip.type = "button";
+          chip.setAttribute("aria-pressed", myPicks.has(key));
+          chip.addEventListener("click", () => {
+            const on = !myPicks.delete(key);
+            if (on) myPicks.add(key);
+            chip.classList.toggle("active", on);
+            chip.setAttribute("aria-pressed", on);
+          });
+          grid.appendChild(chip);
+        });
+      });
+
+      if (answering) {
+        button("btn-primary", "heart", "Eşleşmeleri Göster", () => {
+          if (!myPicks.size && !confirm("Hiçbir şey seçmedin. Yine de devam edilsin mi?")) return;
+          matchData = { t: "result", matches: matchData.picks.filter(k => myPicks.has(k)), fresh: true };
+          renderMatch();
+          window.scrollTo(0, 0);
+        });
+      } else {
+        const link = () => {
+          if (!myPicks.size) { showToast("Önce en az bir seçim yap"); return null; }
+          return matchUrl({ t: "ask", picks: [...myPicks] });
+        };
+        button("btn-primary", "send", "WhatsApp ile Gönder", () => {
+          const url = link();
+          if (url) window.open(`https://wa.me/?text=${encodeURIComponent("Gizli eşleşme oynayalım mı? 💌\n" + url)}`, "_blank");
+        });
+        button("btn-secondary", "link", "Linki Kopyala", () => { const url = link(); if (url) copyTextToClipboard(url); });
+      }
+    }
+    document.getElementById("tab-match").addEventListener("click", () => switchTab("match"));
+
+    document.getElementById("tab-create").addEventListener("click", () => switchTab("create"));
+    document.getElementById("tab-view").addEventListener("click", () => switchTab("view"));
+
+    document.getElementById("btn-edit-invite").addEventListener("click", () => {
+      switchTab("create");
+      showToast("İstekleri düzenleyip tekrar gönderebilirsiniz");
+    });
+
+    document.getElementById("btn-accept-wa").addEventListener("click", shareWhatsApp);
+    document.getElementById("btn-copy-reply").addEventListener("click", shareCopy);
+
+    // Progress, step badges, send bar
+    function updateProgress() {
+      const box = document.getElementById("progress");
+      const open = allKeys().filter(k => incomingData && receivedKeys.has(k) && (needsAnswer(k) || draft[k]));
+      const done = open.filter(k => draft[k] && (draft[k].r !== "alt" || draft[k].v)).length;
+      box.classList.toggle("hidden", !open.length);
+      if (!open.length) return;
+      box.querySelector("span").textContent = `${done} / ${open.length} yanıtlandı`;
+      box.querySelector(".progress-fill").style.width = `${100 * done / open.length}%`;
+    }
+    function updateBar() {
+      document.querySelectorAll("#steps .step").forEach(step => {
+        const n = step.dataset.cats ? step.dataset.cats.split(",").reduce((t, c) => t + itemsOf(c).length, 0) : 0;
+        step.querySelector("b").textContent = n || "";
+        step.classList.toggle("done", n > 0);
+      });
+      const total = allKeys().length;
+      document.getElementById("send-bar").classList.toggle("hidden", !total);
+      document.getElementById("send-count").textContent = `${total} seçim`;
+    }
+    document.getElementById("steps").addEventListener("click", e => {
+      const step = e.target.closest(".step");
+      if (step) document.getElementById("sec-" + step.dataset.sec).closest(".card").scrollIntoView({ behavior: "smooth" });
+    });
+    document.getElementById("send-quick").addEventListener("click", shareWhatsApp);
+    ["click", "change", "keydown"].forEach(t => document.addEventListener(t, () => setTimeout(updateBar)));
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    // Parse Incoming Hash
+    function parseHashData() {
+      try {
+        const hash = window.location.hash || "";
+        const match = hash.match(/^#d=([^&]+)/);
+        if (!match) return null;
+        return decodePayload(match[1]);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyIncomingData(data) {
+      if (!data) return;
+      state.responses = data.responses && typeof data.responses === "object" ? data.responses : {};
+      state.dates = Array.isArray(data.dates) ? data.dates : [];
+      state.times = Array.isArray(data.times) ? data.times : [];
+      state.customTime = data.customTime || "";
+      state.locations = Array.isArray(data.locations) ? data.locations : [];
+      state.customLocations = Array.isArray(data.customLocations) ? data.customLocations : [];
+      state.positions = Array.isArray(data.positions) ? data.positions : [];
+      state.customPositions = Array.isArray(data.customPositions) ? data.customPositions : [];
+      state.toys = Array.isArray(data.toys) ? data.toys : [];
+      state.customToys = Array.isArray(data.customToys) ? data.customToys : [];
+      state.finals = Array.isArray(data.finals) ? data.finals : [];
+      state.customFinals = Array.isArray(data.customFinals) ? data.customFinals : [];
+      state.note = data.note || "";
+      state.replyNote = "";
+      receivedReply = data.replyNote || "";
+      // Eski (v1) "onaylandı" linkleri
+      if (data.status === "accepted") {
+        receivedKeys.forEach(k => { state.responses[k] = { r: "ok" }; });
+      }
+
+      ["fore", "customFore", "herFinals", "customHer"].forEach(k => { state[k] = Array.isArray(data[k]) ? data[k] : []; });
+
+      receivedKeys = new Set(allKeys());
+      if (data.status === "accepted") receivedKeys.forEach(k => { state.responses[k] = { r: "ok" }; });
+      document.getElementById("custom-time").value = state.customTime;
+      document.getElementById("invite-note").value = state.note;
+      document.getElementById("reply-note").value = state.replyNote;
+    }
+
+    // Initialize App
+    incomingData = parseHashData();
+    try {
+      const m = window.location.hash.match(/^#m=(.+)/);
+      const data = m && decodePayload(m[1]);
+      if (data && Array.isArray(data.t === "ask" ? data.picks : data.matches)) matchData = data;
+    } catch (e) {}
+    if (incomingData) applyIncomingData(incomingData);
+    renderCalendar();
+    renderSelectedDates();
+    renderAllOptions();
+    initPinGate();
+    updateBar();
+  </script>
+</body>
+</html>
